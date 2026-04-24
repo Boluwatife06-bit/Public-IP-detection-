@@ -1,0 +1,1440 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Network Analyzer - Speed Test, IP & Ad Tracking</title>
+    <style>
+        :root {
+            --bg: #0d1117;
+            --surface: #161b22;
+            --surface2: #21262d;
+            --border: #30363d;
+            --text: #c9d1d9;
+            --text2: #8b949e;
+            --accent: #58a6ff;
+            --accent2: #3fb950;
+            --danger: #f85149;
+            --warning: #d2991d;
+            --purple: #a371f7;
+            --teal: #39d2c0;
+            --orange: #f0883e;
+            --glow: 0 0 20px rgba(88, 166, 255, 0.15);
+            --radius: 16px;
+            --radius-sm: 10px;
+            --transition: 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: var(--bg);
+            color: var(--text);
+            font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+            min-height: 100vh;
+            line-height: 1.6;
+            -webkit-font-smoothing: antialiased;
+            background-image:
+                radial-gradient(ellipse at 20% 20%, rgba(88, 166, 255, 0.04) 0%, transparent 50%),
+                radial-gradient(ellipse at 80% 60%, rgba(163, 113, 247, 0.04) 0%, transparent 50%),
+                radial-gradient(ellipse at 50% 80%, rgba(57, 210, 192, 0.03) 0%, transparent 50%);
+        }
+
+        .container {
+            max-width: 1100px;
+            margin: 0 auto;
+            padding: 20px 24px 40px;
+        }
+
+        header {
+            text-align: center;
+            padding: 36px 20px 16px;
+            position: relative;
+        }
+        header .logo-icon {
+            font-size: 48px;
+            display: block;
+            margin-bottom: 8px;
+            animation: float 3s ease-in-out infinite;
+        }
+        @keyframes float {
+            0%,
+            100% {
+                transform: translateY(0);
+            }
+            50% {
+                transform: translateY(-10px);
+            }
+        }
+        header h1 {
+            font-size: 2.2rem;
+            font-weight: 800;
+            letter-spacing: -0.02em;
+            background: linear-gradient(135deg, #58a6ff, #a371f7, #39d2c0);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 6px;
+        }
+        header p {
+            color: var(--text2);
+            font-size: 1rem;
+            font-weight: 400;
+        }
+
+        .status-bar {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 16px;
+            flex-wrap: wrap;
+            padding: 12px 20px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 50px;
+            margin: 8px auto 28px;
+            max-width: 600px;
+            font-size: 0.85rem;
+            color: var(--text2);
+        }
+        .status-dot {
+            width: 9px;
+            height: 9px;
+            border-radius: 50%;
+            display: inline-block;
+            animation: pulse-dot 2s infinite;
+        }
+        .status-dot.online {
+            background: var(--accent2);
+            box-shadow: 0 0 8px rgba(63, 185, 80, 0.5);
+        }
+        .status-dot.offline {
+            background: var(--danger);
+            box-shadow: 0 0 8px rgba(248, 81, 73, 0.5);
+        }
+        @keyframes pulse-dot {
+            0%,
+            100% {
+                opacity: 1;
+            }
+            50% {
+                opacity: 0.4;
+            }
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+        .card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 24px 22px;
+            transition: var(--transition);
+            position: relative;
+            overflow: hidden;
+        }
+        .card:hover {
+            border-color: #484f58;
+            box-shadow: var(--glow);
+            transform: translateY(-1px);
+        }
+        .card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+        }
+        .card.card-ip::before {
+            background: linear-gradient(90deg, #58a6ff, #39d2c0);
+        }
+        .card.card-speed::before {
+            background: linear-gradient(90deg, #f0883e, #d2991d);
+        }
+        .card.card-ad::before {
+            background: linear-gradient(90deg, #a371f7, #f85149);
+        }
+        .card.full-width {
+            grid-column: 1 / -1;
+        }
+        .card-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 18px;
+        }
+        .card-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            flex-shrink: 0;
+        }
+        .card-icon.ip {
+            background: rgba(88, 166, 255, 0.15);
+        }
+        .card-icon.speed {
+            background: rgba(240, 136, 62, 0.15);
+        }
+        .card-icon.ad {
+            background: rgba(163, 113, 247, 0.15);
+        }
+        .card-title {
+            font-weight: 700;
+            font-size: 1.05rem;
+            letter-spacing: -0.01em;
+        }
+        .card-subtitle {
+            font-size: 0.78rem;
+            color: var(--text2);
+        }
+
+        /* IP Section */
+        .ip-display {
+            font-size: 2rem;
+            font-weight: 800;
+            font-family: 'JetBrains Mono', 'Fira Code', 'Consolas', monospace;
+            letter-spacing: 0.03em;
+            color: #58a6ff;
+            word-break: break-all;
+            margin: 8px 0;
+            transition: var(--transition);
+        }
+        .ip-details {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-top: 14px;
+        }
+        .ip-detail-item {
+            background: var(--surface2);
+            border-radius: var(--radius-sm);
+            padding: 12px 14px;
+        }
+        .ip-detail-item .label {
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--text2);
+            margin-bottom: 2px;
+        }
+        .ip-detail-item .value {
+            font-weight: 600;
+            font-size: 0.95rem;
+            color: var(--text);
+        }
+
+        /* Speed Test */
+        .speed-main {
+            text-align: center;
+            padding: 10px 0;
+        }
+        .speed-value {
+            font-size: 4rem;
+            font-weight: 900;
+            letter-spacing: -0.03em;
+            line-height: 1;
+            transition: var(--transition);
+        }
+        .speed-value.fast {
+            color: var(--accent2);
+        }
+        .speed-value.medium {
+            color: var(--warning);
+        }
+        .speed-value.slow {
+            color: var(--danger);
+        }
+        .speed-unit {
+            font-size: 1.1rem;
+            color: var(--text2);
+            font-weight: 500;
+        }
+        .speed-details {
+            display: flex;
+            gap: 16px;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin-top: 10px;
+        }
+        .speed-stat {
+            text-align: center;
+            background: var(--surface2);
+            border-radius: var(--radius-sm);
+            padding: 10px 16px;
+            min-width: 80px;
+        }
+        .speed-stat .val {
+            font-weight: 700;
+            font-size: 1.1rem;
+        }
+        .speed-stat .lbl {
+            font-size: 0.7rem;
+            color: var(--text2);
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+        }
+        .progress-wrap {
+            background: var(--surface2);
+            border-radius: 20px;
+            height: 8px;
+            margin: 16px 0 8px;
+            overflow: hidden;
+        }
+        .progress-bar {
+            height: 100%;
+            border-radius: 20px;
+            background: linear-gradient(90deg, #f0883e, #d2991d);
+            transition: width 0.3s ease;
+            width: 0%;
+        }
+        .progress-label {
+            font-size: 0.78rem;
+            color: var(--text2);
+            text-align: center;
+        }
+
+        /* Ad Tracking */
+        .privacy-score-wrap {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            margin-bottom: 16px;
+        }
+        .privacy-gauge {
+            width: 90px;
+            height: 90px;
+            border-radius: 50%;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            font-weight: 900;
+            font-size: 1.6rem;
+        }
+        .privacy-gauge.good {
+            background: conic-gradient(#3fb950 var(--gauge-pct, 70%), #21262d 0);
+        }
+        .privacy-gauge.warn {
+            background: conic-gradient(#d2991d var(--gauge-pct, 45%), #21262d 0);
+        }
+        .privacy-gauge.bad {
+            background: conic-gradient(#f85149 var(--gauge-pct, 25%), #21262d 0);
+        }
+        .privacy-gauge-inner {
+            width: 68px;
+            height: 68px;
+            border-radius: 50%;
+            background: var(--surface);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .privacy-label {
+            font-weight: 700;
+            font-size: 0.9rem;
+        }
+        .privacy-desc {
+            font-size: 0.75rem;
+            color: var(--text2);
+        }
+        .tracking-list {
+            list-style: none;
+            max-height: 220px;
+            overflow-y: auto;
+            padding-right: 4px;
+        }
+        .tracking-list::-webkit-scrollbar {
+            width: 4px;
+        }
+        .tracking-list::-webkit-scrollbar-thumb {
+            background: var(--border);
+            border-radius: 4px;
+        }
+        .tracking-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 10px;
+            border-radius: 8px;
+            margin-bottom: 4px;
+            font-size: 0.82rem;
+            background: var(--surface2);
+            transition: var(--transition);
+        }
+        .tracking-item .indicator {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            flex-shrink: 0;
+        }
+        .indicator.found {
+            background: #f85149;
+            box-shadow: 0 0 6px rgba(248, 81, 73, 0.5);
+        }
+        .indicator.clean {
+            background: #3fb950;
+            box-shadow: 0 0 6px rgba(63, 185, 80, 0.4);
+        }
+        .indicator.warning {
+            background: #d2991d;
+            box-shadow: 0 0 6px rgba(210, 153, 29, 0.4);
+        }
+        .fingerprint-box {
+            background: var(--surface2);
+            border-radius: var(--radius-sm);
+            padding: 12px 14px;
+            font-family: 'JetBrains Mono', 'Fira Code', monospace;
+            font-size: 0.7rem;
+            word-break: break-all;
+            color: var(--text2);
+            max-height: 120px;
+            overflow-y: auto;
+            margin-top: 8px;
+            line-height: 1.5;
+        }
+        .tag {
+            display: inline-block;
+            padding: 3px 10px;
+            border-radius: 20px;
+            font-size: 0.7rem;
+            font-weight: 600;
+            letter-spacing: 0.03em;
+            margin: 2px 4px 2px 0;
+        }
+        .tag.green {
+            background: rgba(63, 185, 80, 0.2);
+            color: #3fb950;
+        }
+        .tag.red {
+            background: rgba(248, 81, 73, 0.2);
+            color: #f85149;
+        }
+        .tag.yellow {
+            background: rgba(210, 153, 29, 0.2);
+            color: #d2991d;
+        }
+        .tag.blue {
+            background: rgba(88, 166, 255, 0.2);
+            color: #58a6ff;
+        }
+
+        /* Buttons */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            padding: 11px 22px;
+            border-radius: 50px;
+            border: 1px solid var(--border);
+            background: var(--surface2);
+            color: var(--text);
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 0.9rem;
+            letter-spacing: 0.01em;
+            transition: var(--transition);
+            white-space: nowrap;
+            font-family: inherit;
+        }
+        .btn:hover {
+            background: #30363d;
+            border-color: #484f58;
+            box-shadow: var(--glow);
+        }
+        .btn:active {
+            transform: scale(0.97);
+        }
+        .btn.primary {
+            background: #238636;
+            border-color: #238636;
+            color: #fff;
+            font-weight: 700;
+        }
+        .btn.primary:hover {
+            background: #2ea043;
+            border-color: #2ea043;
+        }
+        .btn.danger {
+            background: #da3633;
+            border-color: #da3633;
+            color: #fff;
+        }
+        .btn.danger:hover {
+            background: #f85149;
+        }
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            pointer-events: none;
+        }
+
+        @media (max-width: 768px) {
+            .grid {
+                grid-template-columns: 1fr;
+                gap: 14px;
+            }
+            header h1 {
+                font-size: 1.6rem;
+            }
+            .speed-value {
+                font-size: 3rem;
+            }
+            .ip-display {
+                font-size: 1.3rem;
+            }
+            .ip-details {
+                grid-template-columns: 1fr;
+            }
+            .container {
+                padding: 10px 12px 30px;
+            }
+            .card {
+                padding: 18px 14px;
+            }
+        }
+        @media (max-width: 400px) {
+            .speed-value {
+                font-size: 2.4rem;
+            }
+            .ip-display {
+                font-size: 1rem;
+            }
+            .btn {
+                padding: 10px 16px;
+                font-size: 0.8rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <span class="logo-icon">🌐</span>
+            <h1>Network Analyzer Pro</h1>
+            <p>Speed Test · Public IP · Ad Tracking Detection</p>
+        </header>
+
+        <!-- Status Bar -->
+        <div class="status-bar" id="statusBar">
+            <span class="status-dot online" id="statusDot"></span>
+            <span id="statusText">Ready</span>
+            <span>·</span>
+            <span id="connectionType">Detecting...</span>
+        </div>
+
+        <!-- Main Grid -->
+        <div class="grid">
+            <!-- IP Address Card -->
+            <div class="card card-ip" id="ipCard">
+                <div class="card-header">
+                    <div class="card-icon ip">📍</div>
+                    <div>
+                        <div class="card-title">Public IP Address</div>
+                        <div class="card-subtitle">Your internet-facing identity</div>
+                    </div>
+                </div>
+                <div class="ip-display" id="ipDisplay">—.—.—.—</div>
+                <div class="ip-details" id="ipDetails">
+                    <div class="ip-detail-item"><div class="label">ISP</div><div class="value" id="ipIsp">—</div></div>
+                    <div class="ip-detail-item"><div class="label">Location</div><div class="value" id="ipLoc">—</div></div>
+                    <div class="ip-detail-item"><div class="label">Country</div><div class="value" id="ipCountry">—</div></div>
+                    <div class="ip-detail-item"><div class="label">ASN / Org</div><div class="value" id="ipAsn">—</div></div>
+                </div>
+                <button class="btn" onclick="refreshIP()" style="margin-top:12px;">🔄 Refresh IP Info</button>
+            </div>
+
+            <!-- Speed Test Card -->
+            <div class="card card-speed" id="speedCard">
+                <div class="card-header">
+                    <div class="card-icon speed">⚡</div>
+                    <div>
+                        <div class="card-title">Download Speed Test</div>
+                        <div class="card-subtitle">Measure your connection speed</div>
+                    </div>
+                </div>
+                <div class="speed-main">
+                    <div class="speed-value" id="speedValue">—</div>
+                    <div class="speed-unit">Mbps</div>
+                </div>
+                <div class="speed-details">
+                    <div class="speed-stat"><div class="val" id="latencyVal">—</div><div class="lbl">Latency (ms)</div></div>
+                    <div class="speed-stat"><div class="val" id="jitterVal">—</div><div class="lbl">Jitter (ms)</div></div>
+                    <div class="speed-stat"><div class="val" id="dataUsed">—</div><div class="lbl">Data Tested</div></div>
+                </div>
+                <div class="progress-wrap"><div class="progress-bar" id="progressBar"></div></div>
+                <div class="progress-label" id="progressLabel">Ready to test</div>
+                <div style="display:flex;gap:10px;margin-top:10px;flex-wrap:wrap;">
+                    <button class="btn primary" id="btnQuickTest" onclick="runSpeedTest('quick')">🚀 Quick Test (1MB)</button>
+                    <button class="btn" id="btnFullTest" onclick="runSpeedTest('full')">📦 Full Test (10MB)</button>
+                    <button class="btn danger" id="btnStop" onclick="stopSpeedTest()" disabled>⏹ Stop</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Ad Tracking Card (Full Width) -->
+        <div class="grid" style="margin-top:0;">
+            <div class="card card-ad full-width" id="adCard">
+                <div class="card-header">
+                    <div class="card-icon ad">🛡️</div>
+                    <div>
+                        <div class="card-title">Ad Tracking & Privacy Analysis</div>
+                        <div class="card-subtitle">See what advertisers can detect about you</div>
+                    </div>
+                </div>
+                <div style="display:flex;flex-wrap:wrap;gap:20px;">
+                    <!-- Privacy Score -->
+                    <div style="flex:1;min-width:200px;">
+                        <div class="privacy-score-wrap">
+                            <div class="privacy-gauge" id="privacyGauge" style="--gauge-pct:50%;">
+                                <div class="privacy-gauge-inner"><span id="privacyScoreNum">—</span></div>
+                            </div>
+                            <div>
+                                <div class="privacy-label" id="privacyLabel">Analyzing...</div>
+                                <div class="privacy-desc" id="privacyDesc">Run the scan to see your privacy exposure</div>
+                            </div>
+                        </div>
+                        <div id="privacyTags" style="margin-top:8px;"></div>
+                    </div>
+                    <!-- Tracking Details -->
+                    <div style="flex:2;min-width:280px;">
+                        <strong style="font-size:0.85rem;">Tracking Indicators</strong>
+                        <ul class="tracking-list" id="trackingList">
+                            <li class="tracking-item"><span class="indicator clean"></span> Ready to scan...</li>
+                        </ul>
+                    </div>
+                </div>
+                <!-- Fingerprint -->
+                <div style="margin-top:12px;">
+                    <strong style="font-size:0.85rem;">Browser Fingerprint Hash (simulated)</strong>
+                    <div class="fingerprint-box" id="fingerprintHash">Run scan to generate...</div>
+                </div>
+                <div style="display:flex;gap:10px;margin-top:12px;flex-wrap:wrap;">
+                    <button class="btn primary" onclick="runAdTrackingScan()">🔍 Full Privacy Scan</button>
+                    <button class="btn" onclick="checkWebRTCLeak()">📡 Check WebRTC Leaks</button>
+                </div>
+                <div id="webrtcResult" style="margin-top:8px;font-size:0.8rem;color:var(--text2);"></div>
+            </div>
+        </div>
+
+        <!-- Detailed Fingerprint Card -->
+        <div class="grid" style="margin-top:0;">
+            <div class="card full-width" id="fingerprintCard" style="border-left:3px solid #a371f7;">
+                <div class="card-header">
+                    <div class="card-icon ad">🧬</div>
+                    <div>
+                        <div class="card-title">Browser Fingerprint Data Points</div>
+                        <div class="card-subtitle">Data advertisers use to uniquely identify you</div>
+                    </div>
+                </div>
+                <div id="fingerprintData" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;font-size:0.8rem;">
+                    <div style="color:var(--text2);">Run privacy scan to populate...</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ==================== GLOBAL STATE ====================
+        let speedTestAbortController = null;
+        let isSpeedTestRunning = false;
+        let speedTestDataUsed = 0;
+
+        // ==================== UTILITY FUNCTIONS ====================
+        function updateStatus(text, type = 'info') {
+            const dot = document.getElementById('statusDot');
+            const textEl = document.getElementById('statusText');
+            textEl.textContent = text;
+            dot.className = 'status-dot';
+            if (type === 'online') dot.classList.add('online');
+            else if (type === 'offline') dot.classList.add('offline');
+            else if (type === 'warning') { dot.classList.add('offline');
+                dot.style.background = '#d2991d'; } else dot.classList.add('online');
+        }
+
+        function formatBytes(bytes) {
+            if (bytes < 1024) return bytes + ' B';
+            if (bytes < 1048576) return (bytes / 1024).toFixed(1) + ' KB';
+            return (bytes / 1048576).toFixed(2) + ' MB';
+        }
+
+        function hashString(str) {
+            let hash = 0;
+            for (let i = 0; i < str.length; i++) {
+                const char = str.charCodeAt(i);
+                hash = ((hash << 5) - hash) + char;
+                hash |= 0;
+            }
+            return Math.abs(hash).toString(16).padStart(8, '0').slice(0, 8);
+        }
+
+        // ==================== IP ADDRESS DETECTION ====================
+        async function detectIP() {
+            updateStatus('Detecting IP...', 'info');
+            const ipDisplay = document.getElementById('ipDisplay');
+            const ipIsp = document.getElementById('ipIsp');
+            const ipLoc = document.getElementById('ipLoc');
+            const ipCountry = document.getElementById('ipCountry');
+            const ipAsn = document.getElementById('ipAsn');
+
+            // Try multiple IP APIs
+            const apis = [
+                { url: 'https://api.ipify.org?format=json', ipKey: 'ip', geo: false },
+                { url: 'https://httpbin.org/ip', ipKey: 'origin', geo: false },
+                { url: 'https://api.ipapi.com/api/check?access_key=&format=1', ipKey: 'ip', geo: true, geoMap: { ip: 'ip',
+                        isp: 'isp', city: 'city', country_name: 'country_name', asn: 'asn' } },
+                { url: 'https://ipapi.co/json/', ipKey: 'ip', geo: true, geoMap: { ip: 'ip', isp: 'org', city: 'city',
+                        country_name: 'country_name', asn: 'asn' } },
+            ];
+
+            let ipFound = null;
+            let geoData = null;
+
+            for (const api of apis) {
+                try {
+                    const controller = new AbortController();
+                    const timeout = setTimeout(() => controller.abort(), 8000);
+                    const resp = await fetch(api.url, { signal: controller.signal });
+                    clearTimeout(timeout);
+                    if (!resp.ok) continue;
+                    const data = await resp.json();
+                    if (api.geo && data[api.ipKey]) {
+                        geoData = data;
+                        ipFound = data[api.ipKey] || data.ip;
+                        break;
+                    } else if (!api.geo && data[api.ipKey]) {
+                        ipFound = data[api.ipKey];
+                        if (ipFound && ipFound.includes(',')) ipFound = ipFound.split(',')[0].trim();
+                    }
+                } catch (e) {
+                    continue;
+                }
+            }
+
+            if (ipFound) {
+                ipDisplay.textContent = ipFound;
+                ipDisplay.style.color = '#58a6ff';
+                updateStatus('IP detected', 'online');
+            } else {
+                ipDisplay.textContent = 'Unable to detect';
+                ipDisplay.style.color = '#f85149';
+                updateStatus('IP detection failed', 'offline');
+            }
+
+            if (geoData && geoData.isp) {
+                ipIsp.textContent = geoData.isp || geoData.org || '—';
+                ipLoc.textContent = geoData.city ? `${geoData.city}, ${geoData.region || ''}` : '—';
+                ipCountry.textContent = geoData.country_name || geoData.country || '—';
+                ipAsn.textContent = geoData.asn || '—';
+            } else if (ipFound) {
+                // Try secondary geo lookup
+                try {
+                    const controller = new AbortController();
+                    const timeout = setTimeout(() => controller.abort(), 6000);
+                    const resp = await fetch(`https://ipapi.co/${ipFound}/json/`, { signal: controller.signal });
+                    clearTimeout(timeout);
+                    if (resp.ok) {
+                        const g = await resp.json();
+                        ipIsp.textContent = g.org || '—';
+                        ipLoc.textContent = g.city ? `${g.city}, ${g.region || ''}` : '—';
+                        ipCountry.textContent = g.country_name || '—';
+                        ipAsn.textContent = g.asn || '—';
+                    }
+                } catch (e) {
+                    ipIsp.textContent = '—';
+                    ipLoc.textContent = '—';
+                    ipCountry.textContent = '—';
+                    ipAsn.textContent = '—';
+                }
+            }
+
+            // Connection API
+            if (navigator.connection) {
+                const conn = navigator.connection;
+                document.getElementById('connectionType').textContent =
+                    `${conn.effectiveType?.toUpperCase() || 'Unknown'} | ${conn.downlink || '?'} Mbps est.`;
+            } else {
+                document.getElementById('connectionType').textContent = 'Connection API N/A';
+            }
+        }
+
+        function refreshIP() {
+            document.getElementById('ipDisplay').textContent = '...';
+            document.getElementById('ipIsp').textContent = '—';
+            document.getElementById('ipLoc').textContent = '—';
+            document.getElementById('ipCountry').textContent = '—';
+            document.getElementById('ipAsn').textContent = '—';
+            detectIP();
+        }
+
+        // ==================== SPEED TEST ====================
+        async function downloadWithProgress(url, sizeHint, onProgress) {
+            return new Promise((resolve, reject) => {
+                const xhr = new XMLHttpRequest();
+                xhr.open('GET', url + '&_=' + Date.now(), true);
+                xhr.responseType = 'arraybuffer';
+                let lastLoaded = 0;
+                let startTime = Date.now();
+
+                xhr.onprogress = (e) => {
+                    if (e.lengthComputable && onProgress) {
+                        onProgress(e.loaded, e.total);
+                    } else if (onProgress && sizeHint) {
+                        onProgress(e.loaded, sizeHint);
+                    }
+                    lastLoaded = e.loaded;
+                };
+
+                xhr.onload = () => {
+                    const endTime = Date.now();
+                    const duration = (endTime - startTime) / 1000;
+                    const size = xhr.response.byteLength || lastLoaded || sizeHint;
+                    resolve({ size, duration, success: true });
+                };
+
+                xhr.onerror = () => reject(new Error('Download failed'));
+                xhr.ontimeout = () => reject(new Error('Download timed out'));
+                xhr.timeout = 60000;
+                xhr.send();
+            });
+        }
+
+        async function measureLatency(iterations = 5) {
+            const url = 'https://httpbin.org/bytes/1';
+            const times = [];
+            for (let i = 0; i < iterations; i++) {
+                if (speedTestAbortController?.signal.aborted) break;
+                try {
+                    const start = performance.now();
+                    const resp = await fetch(url + '?_=' + Date.now() + '&i=' + i, {
+                        signal: speedTestAbortController?.signal,
+                        cache: 'no-store'
+                    });
+                    await resp.arrayBuffer();
+                    const end = performance.now();
+                    times.push(end - start);
+                } catch (e) {
+                    if (e.name === 'AbortError') break;
+                }
+            }
+            if (times.length === 0) return { avg: null, jitter: null };
+            const avg = times.reduce((a, b) => a + b, 0) / times.length;
+            const jitter = times.length > 1 ?
+                Math.sqrt(times.map(t => (t - avg) ** 2).reduce((a, b) => a + b, 0) / (times.length - 1)) :
+                0;
+            return { avg: Math.round(avg), jitter: Math.round(jitter), samples: times.length };
+        }
+
+        async function runSpeedTest(mode = 'quick') {
+            if (isSpeedTestRunning) {
+                updateStatus('Test already running...', 'warning');
+                return;
+            }
+
+            speedTestAbortController = new AbortController();
+            isSpeedTestRunning = true;
+            speedTestDataUsed = 0;
+            document.getElementById('btnQuickTest').disabled = true;
+            document.getElementById('btnFullTest').disabled = true;
+            document.getElementById('btnStop').disabled = false;
+            document.getElementById('speedValue').textContent = '...';
+            document.getElementById('speedValue').className = 'speed-value';
+            document.getElementById('latencyVal').textContent = '...';
+            document.getElementById('jitterVal').textContent = '...';
+            document.getElementById('dataUsed').textContent = '...';
+            document.getElementById('progressBar').style.width = '0%';
+            document.getElementById('progressLabel').textContent = 'Starting...';
+            updateStatus('Testing speed...', 'info');
+
+            const progressBar = document.getElementById('progressBar');
+            const progressLabel = document.getElementById('progressLabel');
+            const speedValueEl = document.getElementById('speedValue');
+
+            try {
+                // Stage 1: Latency test
+                progressLabel.textContent = 'Measuring latency...';
+                progressBar.style.width = '5%';
+                const latencyResult = await measureLatency(6);
+                if (speedTestAbortController.signal.aborted) throw new Error('Aborted');
+                document.getElementById('latencyVal').textContent = latencyResult.avg !== null ? latencyResult.avg :
+                'N/A';
+                document.getElementById('jitterVal').textContent = latencyResult.jitter !== null ? latencyResult.jitter :
+                    'N/A';
+
+                // Stage 2: Small download (256KB)
+                progressLabel.textContent = 'Downloading 256KB test file...';
+                progressBar.style.width = '15%';
+                const smallUrl = 'https://speed.cloudflare.com/__down?bytes=262144';
+                let smallResult;
+                try {
+                    smallResult = await downloadWithProgress(smallUrl, 262144, (loaded, total) => {
+                        const pct = 15 + (loaded / total) * 20;
+                        progressBar.style.width = pct + '%';
+                        progressLabel.textContent =
+                            `Downloading 256KB... ${formatBytes(loaded)} / ${formatBytes(total)}`;
+                    });
+                } catch (e) {
+                    // Fallback to httpbin
+                    const fallbackUrl = 'https://httpbin.org/bytes/262144';
+                    smallResult = await downloadWithProgress(fallbackUrl, 262144, (loaded, total) => {
+                        const pct = 15 + (loaded / total) * 20;
+                        progressBar.style.width = pct + '%';
+                    });
+                }
+                if (speedTestAbortController.signal.aborted) throw new Error('Aborted');
+                speedTestDataUsed += smallResult.size;
+                const smallSpeed = (smallResult.size * 8) / smallResult.duration / 1000000;
+                document.getElementById('dataUsed').textContent = formatBytes(speedTestDataUsed);
+                speedValueEl.textContent = smallSpeed.toFixed(1);
+                updateSpeedColor(smallSpeed);
+
+                // Stage 3: Medium/Large download
+                const testSize = mode === 'quick' ? 1048576 : 10485760; // 1MB or 10MB
+                const testLabel = mode === 'quick' ? '1MB' : '10MB';
+                progressLabel.textContent = `Downloading ${testLabel} test file...`;
+                progressBar.style.width = '40%';
+
+                const mainUrl = `https://speed.cloudflare.com/__down?bytes=${testSize}`;
+                let mainResult;
+                try {
+                    mainResult = await downloadWithProgress(mainUrl, testSize, (loaded, total) => {
+                        const pct = 40 + (loaded / total) * 55;
+                        progressBar.style.width = Math.min(pct, 95) + '%';
+                        progressLabel.textContent =
+                            `Downloading ${testLabel}... ${formatBytes(loaded)} / ${formatBytes(total)}`;
+                    });
+                } catch (e) {
+                    const fallbackUrl = `https://httpbin.org/bytes/${testSize}`;
+                    mainResult = await downloadWithProgress(fallbackUrl, testSize, (loaded, total) => {
+                        const pct = 40 + (loaded / total) * 55;
+                        progressBar.style.width = Math.min(pct, 95) + '%';
+                    });
+                }
+                if (speedTestAbortController.signal.aborted) throw new Error('Aborted');
+                speedTestDataUsed += mainResult.size;
+                const mainSpeed = (mainResult.size * 8) / mainResult.duration / 1000000;
+
+                // Final results
+                progressBar.style.width = '100%';
+                progressLabel.textContent = 'Test complete!';
+                document.getElementById('dataUsed').textContent = formatBytes(speedTestDataUsed);
+                speedValueEl.textContent = mainSpeed.toFixed(1);
+                updateSpeedColor(mainSpeed);
+                document.getElementById('latencyVal').textContent = latencyResult.avg !== null ? latencyResult.avg + ' ms' :
+                    'N/A';
+                document.getElementById('jitterVal').textContent = latencyResult.jitter !== null ? latencyResult.jitter +
+                    ' ms' : 'N/A';
+                updateStatus(`Speed: ${mainSpeed.toFixed(1)} Mbps`, 'online');
+
+            } catch (e) {
+                if (e.message === 'Aborted') {
+                    progressLabel.textContent = 'Test stopped by user';
+                    updateStatus('Test stopped', 'warning');
+                } else {
+                    progressLabel.textContent = 'Test failed: ' + e.message;
+                    updateStatus('Speed test failed', 'offline');
+                    speedValueEl.textContent = 'Error';
+                    speedValueEl.className = 'speed-value slow';
+                }
+            } finally {
+                isSpeedTestRunning = false;
+                speedTestAbortController = null;
+                document.getElementById('btnQuickTest').disabled = false;
+                document.getElementById('btnFullTest').disabled = false;
+                document.getElementById('btnStop').disabled = true;
+                if (progressLabel.textContent === 'Test complete!') {
+                    setTimeout(() => {
+                        if (progressLabel.textContent === 'Test complete!') {
+                            progressBar.style.width = '0%';
+                            progressLabel.textContent = 'Ready to test again';
+                        }
+                    }, 5000);
+                }
+            }
+        }
+
+        function stopSpeedTest() {
+            if (speedTestAbortController) {
+                speedTestAbortController.abort();
+                updateStatus('Stopping test...', 'warning');
+            }
+        }
+
+        function updateSpeedColor(speed) {
+            const el = document.getElementById('speedValue');
+            el.classList.remove('fast', 'medium', 'slow');
+            if (speed >= 50) el.classList.add('fast');
+            else if (speed >= 15) el.classList.add('medium');
+            else el.classList.add('slow');
+        }
+
+        // ==================== AD TRACKING & PRIVACY SCAN ====================
+        function detectAdBlocker() {
+            return new Promise((resolve) => {
+                let detected = false;
+                const checks = [];
+
+                // Check 1: Bait element
+                const bait = document.createElement('div');
+                bait.className =
+                    'adsbox ad-banner ad-unit publix ad adsbygoogle google-ad doubleclick-ad sponsored-ad';
+                bait.style.cssText =
+                    'position:absolute;left:-9999px;top:-9999px;width:1px;height:1px;overflow:hidden;';
+                bait.setAttribute('id', 'ad-bait-detector');
+                document.body.appendChild(bait);
+                setTimeout(() => {
+                    const baitEl = document.getElementById('ad-bait-detector');
+                    if (baitEl) {
+                        const computed = window.getComputedStyle(baitEl);
+                        if (computed.display === 'none' || computed.visibility === 'hidden' || computed.height ===
+                            '0px' || baitEl.offsetHeight === 0 || baitEl.offsetWidth === 0) {
+                            detected = true;
+                        }
+                        baitEl.remove();
+                    }
+                    checks.push(detected ? 'bait-element' : null);
+
+                    // Check 2: Try loading known ad script
+                    const script = document.createElement('script');
+                    script.src = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js';
+                    script.onerror = () => {
+                        detected = true;
+                        checks.push('ad-script-blocked');
+                        finishCheck();
+                    };
+                    script.onload = () => {
+                        checks.push('ad-script-loaded');
+                        finishCheck();
+                    };
+                    const timeout = setTimeout(() => {
+                        checks.push('timeout');
+                        finishCheck();
+                    }, 3000);
+                    document.head.appendChild(script);
+
+                    function finishCheck() {
+                        clearTimeout(timeout);
+                        if (script.parentNode) script.remove();
+                        const finalDetected = checks.includes('bait-element') || checks.includes(
+                            'ad-script-blocked');
+                        resolve({
+                            detected: finalDetected,
+                            checks: checks.filter(Boolean),
+                            confidence: finalDetected ? 'High' : 'Low'
+                        });
+                    }
+                }, 300);
+            });
+        }
+
+        function analyzeCookies() {
+            const cookies = document.cookie.split(';').filter(c => c.trim());
+            const trackingPatterns = [
+                { pattern: /_ga|_gid|_gat|__utma|__utmb|__utmc|__utmz|__utmt/i, name: 'Google Analytics' },
+                { pattern: /_fbp|fr|xs|datr|sb|wd/i, name: 'Facebook/Meta Pixel' },
+                { pattern: /__gads|DSID|IDE|ANID|NID|SID|__gpi/i, name: 'Google Ads / DoubleClick' },
+                { pattern: /_uet|_hj|_hp2|_opt|optimizely/i, name: 'Analytics / Heatmaps' },
+                { pattern: /_cmp|_cc|consent|cookieconsent/i, name: 'Consent Management' },
+                { pattern: /_aw|_adb|_ae|affiliate|track|pixel/i, name: 'Affiliate / Ad Tracking' },
+                { pattern: /__st|_sp_|_schn|sc_user/i, name: 'Social Media Tracking' },
+            ];
+
+            const found = [];
+            cookies.forEach(cookie => {
+                const name = cookie.split('=')[0].trim();
+                for (const tp of trackingPatterns) {
+                    if (tp.pattern.test(name) && !found.some(f => f.name === tp.name && f.cookie === name)) {
+                        found.push({ cookie: name, name: tp.name });
+                    }
+                }
+            });
+            return { totalCookies: cookies.length, trackingCookies: found };
+        }
+
+        function analyzeStorage() {
+            const trackingKeys = [];
+            const knownPatterns = [
+                /_ga|_gid|_fbp|_uet|_hj|optimizely|track|pixel|affiliate|ad_|ads_|cmp_|consent/i
+            ];
+
+            try {
+                for (let i = 0; i < localStorage.length; i++) {
+                    const key = localStorage.key(i);
+                    for (const pat of knownPatterns) {
+                        if (pat.test(key)) {
+                            trackingKeys.push({ source: 'localStorage', key });
+                            break;
+                        }
+                    }
+                }
+            } catch (e) { /* localStorage blocked */ }
+
+            try {
+                for (let i = 0; i < sessionStorage.length; i++) {
+                    const key = sessionStorage.key(i);
+                    for (const pat of knownPatterns) {
+                        if (pat.test(key)) {
+                            trackingKeys.push({ source: 'sessionStorage', key });
+                            break;
+                        }
+                    }
+                }
+            } catch (e) { /* sessionStorage blocked */ }
+
+            return trackingKeys;
+        }
+
+        function collectFingerprintData() {
+            const data = {};
+            data.userAgent = navigator.userAgent;
+            data.platform = navigator.platform;
+            data.language = navigator.language;
+            data.languages = navigator.languages?.join(',') || 'N/A';
+            data.hardwareConcurrency = navigator.hardwareConcurrency || 'N/A';
+            data.deviceMemory = navigator.deviceMemory || 'N/A';
+            data.screenResolution = `${screen.width}x${screen.height}`;
+            data.colorDepth = screen.colorDepth;
+            data.pixelDepth = screen.pixelDepth;
+            data.timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+            data.timezoneOffset = new Date().getTimezoneOffset();
+            data.doNotTrack = navigator.doNotTrack || 'N/A';
+            data.cookieEnabled = navigator.cookieEnabled;
+            data.touchSupport = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
+            data.maxTouchPoints = navigator.maxTouchPoints || 0;
+            data.vendor = navigator.vendor;
+            data.productSub = navigator.productSub;
+            data.pdfViewer = !!navigator.pdfViewerEnabled;
+            data.webdriver = navigator.webdriver || false;
+
+            // Plugins
+            try {
+                const plugins = Array.from(navigator.plugins || []);
+                data.pluginsCount = plugins.length;
+                data.plugins = plugins.map(p => p.name).slice(0, 10).join('; ') || 'None';
+            } catch (e) {
+                data.pluginsCount = 'N/A';
+                data.plugins = 'N/A';
+            }
+
+            // Canvas fingerprint
+            try {
+                const canvas = document.createElement('canvas');
+                canvas.width = 200;
+                canvas.height = 50;
+                const ctx = canvas.getContext('2d');
+                ctx.textBaseline = 'top';
+                ctx.font = '14px Arial';
+                ctx.fillStyle = '#f60';
+                ctx.fillRect(0, 0, 200, 50);
+                ctx.fillStyle = '#069';
+                ctx.fillText('Browser Fingerprint Test 🧬', 5, 15);
+                ctx.strokeStyle = '#0f0';
+                ctx.lineWidth = 1;
+                ctx.strokeRect(2, 2, 196, 46);
+                const canvasData = canvas.toDataURL();
+                data.canvasHash = hashString(canvasData);
+            } catch (e) {
+                data.canvasHash = 'N/A';
+            }
+
+            // WebGL fingerprint
+            try {
+                const glCanvas = document.createElement('canvas');
+                const gl = glCanvas.getContext('webgl') || glCanvas.getContext('experimental-webgl');
+                if (gl) {
+                    const debugInfo = gl.getExtension('WEBGL_debug_renderer_info');
+                    data.webglVendor = debugInfo ? gl.getParameter(debugInfo.UNMASKED_VENDOR_WEBGL) : 'N/A';
+                    data.webglRenderer = debugInfo ? gl.getParameter(debugInfo.UNMASKED_RENDERER_WEBGL) : 'N/A';
+                } else {
+                    data.webglVendor = 'Not supported';
+                    data.webglRenderer = 'Not supported';
+                }
+            } catch (e) {
+                data.webglVendor = 'Error';
+                data.webglRenderer = 'Error';
+            }
+
+            // Audio fingerprint (simplified)
+            try {
+                const audioCtx = new(window.AudioContext || window.webkitAudioContext)();
+                data.audioSampleRate = audioCtx.sampleRate;
+                data.audioMaxChannels = audioCtx.destination.maxChannelCount;
+                audioCtx.close();
+            } catch (e) {
+                data.audioSampleRate = 'N/A';
+                data.audioMaxChannels = 'N/A';
+            }
+
+            // Generate composite fingerprint hash
+            const fpString = [
+                data.userAgent, data.platform, data.language, data.screenResolution,
+                data.colorDepth, data.timezone, data.hardwareConcurrency, data.deviceMemory,
+                data.canvasHash, data.webglRenderer, data.audioSampleRate, data.plugins
+            ].join('||');
+            data.compositeHash = hashString(fpString);
+
+            return data;
+        }
+
+        function calculatePrivacyScore(adBlockerDetected, cookieAnalysis, storageTracking, fpData) {
+            let score = 50;
+            const factors = [];
+
+            if (adBlockerDetected) { score += 18;
+                factors.push('Ad blocker active'); } else { score -= 10;
+                factors.push('No ad blocker detected'); }
+            if (cookieAnalysis.trackingCookies.length === 0) { score += 10;
+                factors.push('No tracking cookies'); } else { score -= cookieAnalysis.trackingCookies.length * 5;
+                factors.push(`${cookieAnalysis.trackingCookies.length} tracking cookie(s) found`); }
+            if (storageTracking.length === 0) { score += 8;
+                factors.push('Clean storage'); } else { score -= storageTracking.length * 4;
+                factors.push(`${storageTracking.length} tracking storage key(s)`); }
+            if (fpData.doNotTrack === '1') { score += 8;
+                factors.push('DNT enabled'); }
+            if (fpData.webdriver) { score -= 5;
+                factors.push('WebDriver detected'); }
+            if (fpData.hardwareConcurrency && fpData.hardwareConcurrency > 8) { score -= 3; }
+            if (fpData.deviceMemory && fpData.deviceMemory > 8) { score -= 3; }
+
+            score = Math.max(5, Math.min(98, score));
+            return { score, factors };
+        }
+
+        async function runAdTrackingScan() {
+            updateStatus('Running privacy scan...', 'info');
+            document.getElementById('privacyLabel').textContent = 'Scanning...';
+            document.getElementById('privacyScoreNum').textContent = '...';
+            document.getElementById('privacyDesc').textContent = 'Analyzing your privacy exposure...';
+            document.getElementById('trackingList').innerHTML =
+                '<li class="tracking-item"><span class="indicator clean"></span> Scanning in progress...</li>';
+            document.getElementById('fingerprintHash').textContent = 'Generating...';
+            document.getElementById('privacyTags').innerHTML = '';
+
+            try {
+                // Run all checks
+                const adBlockerResult = await detectAdBlocker();
+                const cookieAnalysis = analyzeCookies();
+                const storageTracking = analyzeStorage();
+                const fpData = collectFingerprintData();
+                const privacyResult = calculatePrivacyScore(adBlockerResult.detected, cookieAnalysis, storageTracking,
+                    fpData);
+
+                // Update Privacy Score Gauge
+                const gauge = document.getElementById('privacyGauge');
+                gauge.style.setProperty('--gauge-pct', privacyResult.score + '%');
+                gauge.classList.remove('good', 'warn', 'bad');
+                if (privacyResult.score >= 65) gauge.classList.add('good');
+                else if (privacyResult.score >= 35) gauge.classList.add('warn');
+                else gauge.classList.add('bad');
+                document.getElementById('privacyScoreNum').textContent = privacyResult.score;
+                document.getElementById('privacyLabel').textContent = privacyResult.score >= 65 ? 'Good Privacy' :
+                    privacyResult.score >= 35 ? 'Moderate Privacy' : 'Low Privacy';
+                document.getElementById('privacyDesc').textContent =
+                    `Based on ${privacyResult.factors.length} factors`;
+
+                // Tags
+                const tagsContainer = document.getElementById('privacyTags');
+                tagsContainer.innerHTML = '';
+                privacyResult.factors.forEach(f => {
+                    let tagClass = 'blue';
+                    if (f.includes('tracking cookie') || f.includes('No ad blocker')) tagClass = 'red';
+                    if (f.includes('Ad blocker active') || f.includes('Clean storage') || f.includes('DNT enabled'))
+                        tagClass = 'green';
+                    if (f.includes('WebDriver')) tagClass = 'yellow';
+                    const tag = document.createElement('span');
+                    tag.className = `tag ${tagClass}`;
+                    tag.textContent = f;
+                    tagsContainer.appendChild(tag);
+                });
+
+                // Tracking list
+                const list = document.getElementById('trackingList');
+                list.innerHTML = '';
+                const items = [];
+
+                items.push({
+                    label: 'Ad Blocker',
+                    status: adBlockerResult.detected ? 'found' : 'clean',
+                    detail: adBlockerResult.detected ? 'Active — good for privacy!' :
+                        'Not detected — you may be exposed to ad tracking',
+                });
+                items.push({
+                    label: 'Tracking Cookies',
+                    status: cookieAnalysis.trackingCookies.length > 0 ? 'found' : 'clean',
+                    detail: cookieAnalysis.trackingCookies.length > 0 ?
+                        `Found ${cookieAnalysis.trackingCookies.length} tracking cookie(s): ${cookieAnalysis.trackingCookies.map(c => c.name).join(', ')}` :
+                        'No known tracking cookies detected',
+                });
+                items.push({
+                    label: 'Storage Tracking',
+                    status: storageTracking.length > 0 ? 'found' : 'clean',
+                    detail: storageTracking.length > 0 ?
+                        `Found ${storageTracking.length} tracking-related storage key(s)` :
+                        'No tracking data in localStorage/sessionStorage',
+                });
+                items.push({
+                    label: 'Do Not Track',
+                    status: fpData.doNotTrack === '1' ? 'clean' : 'warning',
+                    detail: fpData.doNotTrack === '1' ? 'DNT header is enabled' :
+                        'DNT is not enabled (most sites ignore this anyway)',
+                });
+                items.push({
+                    label: 'Canvas Fingerprinting',
+                    status: 'warning',
+                    detail: `Your canvas hash: ${fpData.canvasHash} — usable for tracking`,
+                });
+                items.push({
+                    label: 'WebGL Fingerprinting',
+                    status: 'warning',
+                    detail: `Renderer: ${fpData.webglRenderer} — can be used to identify your GPU`,
+                });
+                items.push({
+                    label: 'Total Cookies',
+                    status: cookieAnalysis.totalCookies > 10 ? 'found' : 'clean',
+                    detail: `${cookieAnalysis.totalCookies} total cookie(s) on this domain`,
+                });
+
+                items.forEach(item => {
+                    const li = document.createElement('li');
+                    li.className = 'tracking-item';
+                    li.innerHTML =
+                        `<span class="indicator ${item.status}"></span><strong>${item.label}:</strong>&nbsp;${item.detail}`;
+                    list.appendChild(li);
+                });
+
+                // Fingerprint hash
+                document.getElementById('fingerprintHash').textContent = fpData.compositeHash +
+                    '  (based on your unique browser configuration)';
+
+                // Fingerprint data grid
+                const fpGrid = document.getElementById('fingerprintData');
+                fpGrid.innerHTML = '';
+                const excludeKeys = ['plugins']; // too long
+                Object.entries(fpData).forEach(([key, value]) => {
+                    if (excludeKeys.includes(key)) return;
+                    const div = document.createElement('div');
+                    div.style.cssText =
+                        'background:var(--surface2);padding:10px 12px;border-radius:8px;font-size:0.75rem;';
+                    div.innerHTML =
+                        `<span style="color:var(--text2);display:block;font-size:0.65rem;text-transform:uppercase;letter-spacing:0.04em;">${key.replace(/([A-Z])/g,' $1').trim()}</span><span style="font-weight:600;word-break:break-all;">${value}</span>`;
+                    fpGrid.appendChild(div);
+                });
+
+                updateStatus('Privacy scan complete', 'online');
+
+            } catch (e) {
+                updateStatus('Scan error: ' + e.message, 'offline');
+                document.getElementById('privacyLabel').textContent = 'Scan Failed';
+                document.getElementById('privacyDesc').textContent = 'Please try again';
+            }
+        }
+
+        // ==================== WEBRTC LEAK CHECK ====================
+        async function checkWebRTCLeak() {
+            const resultEl = document.getElementById('webrtcResult');
+            resultEl.textContent = 'Checking WebRTC IP leaks...';
+            const ips = new Set();
+
+            try {
+                const pc = new RTCPeerConnection({
+                    iceServers: [{ urls: 'stun:stun.l.google.com:19302' }]
+                });
+
+                pc.createDataChannel('');
+                const offer = await pc.createOffer();
+                await pc.setLocalDescription(offer);
+
+                await new Promise((resolve, reject) => {
+                    const timeout = setTimeout(() => {
+                        resolve(); // timeout, just resolve with what we have
+                    }, 4000);
+                    pc.onicecandidate = (e) => {
+                        if (e.candidate) {
+                            const candidate = e.candidate.candidate;
+                            const ipRegex = /(\d{1,3}\.){3}\d{1,3}/g;
+                            const matches = candidate.match(ipRegex);
+                            if (matches) matches.forEach(ip => ips.add(ip));
+                        } else {
+                            clearTimeout(timeout);
+                            resolve();
+                        }
+                    };
+                    pc.onicegatheringstatechange = () => {
+                        if (pc.iceGatheringState === 'complete') {
+                            clearTimeout(timeout);
+                            resolve();
+                        }
+                    };
+                });
+
+                pc.close();
+
+                if (ips.size > 0) {
+                    const ipList = Array.from(ips);
+                    const localIps = ipList.filter(ip =>
+                        ip.startsWith('10.') || ip.startsWith('192.168.') || ip.startsWith('172.') || ip.startsWith(
+                            '127.')
+                    );
+                    const publicIps = ipList.filter(ip => !localIps.includes(ip));
+
+                    resultEl.innerHTML = `
+                        <span style="color:${publicIps.length > 0 ? '#f85149' : '#d2991d'};">
+                            ⚠️ WebRTC detected IPs: ${ipList.join(', ')}
+                            ${publicIps.length > 0 ? '<br>🔴 <b>Public IP leaked via WebRTC!</b> This can reveal your real IP even behind a VPN.' : ''}
+                            ${localIps.length > 0 ? '<br>🟡 Local IPs visible: ' + localIps.join(', ') : ''}
+                        </span>`;
+                } else {
+                    resultEl.innerHTML =
+                        '<span style="color:#3fb950;">✅ No WebRTC IP leak detected (or WebRTC is blocked)</span>';
+                }
+            } catch (e) {
+                resultEl.innerHTML =
+                    `<span style="color:#3fb950;">✅ WebRTC check: ${e.message} (possibly blocked by browser policy)</span>`;
+            }
+        }
+
+        // ==================== INITIALIZATION ====================
+        function init() {
+            detectIP();
+            // Auto-run a quick privacy scan
+            setTimeout(() => {
+                runAdTrackingScan();
+            }, 1500);
+            // Initial connection info
+            if (navigator.connection) {
+                const conn = navigator.connection;
+                document.getElementById('connectionType').textContent =
+                    `${conn.effectiveType?.toUpperCase() || 'Unknown'} | ${conn.downlink || '?'} Mbps est.`;
+            }
+            updateStatus('Ready — run a speed test or privacy scan', 'online');
+        }
+
+        // Start when DOM is ready
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', init);
+        } else {
+            init();
+        }
+
+        // Log welcome message
+        console.log('%c🌐 Network Analyzer Pro %cReady',
+            'font-size:1.2em;font-weight:bold;color:#58a6ff;',
+            'color:#c9d1d9;');
+        console.log('%cFeatures: Speed Test | Public IP | Ad Tracking Detection | WebRTC Leak Check',
+            'color:#8b949e;');
+    </script>
+</body>
+</html>
